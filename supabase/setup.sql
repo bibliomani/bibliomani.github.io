@@ -747,3 +747,13 @@ insert into public.stage_templates (position, name, description, role) values
   (7, 'الطباعة',                   'إرسال الكتاب إلى المطبعة ومتابعة الجودة.',               'owner'),
   (8, 'التسليم',                   'تسليم النسخ للكاتب وإدراج الكتاب في الكتالوج.',          'owner');
 
+-- ===== supabase/migrations/20261214000003_service_role_grants.sql
+-- The `files` Edge Function writes file rows as service_role. Newer Supabase
+-- projects no longer grant new tables to it automatically, so grant explicitly.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+alter default privileges in schema public grant all on tables to service_role;
+alter default privileges in schema public grant all on sequences to service_role;
+

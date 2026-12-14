@@ -49,7 +49,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           <div>
             <h3>روابط</h3>
-            <p><Link to="/books">إصداراتنا</Link><br /><Link to="/publish">انشر كتابك</Link><br /><Link to="/account">بوابة الكاتب</Link></p>
+            <p><Link to="/books">إصداراتنا</Link><br /><Link to="/publish">انشر كتابك</Link><br /><Link to="/account">بوابة الكاتب</Link><br /><Link to="/privacy">سياسة الخصوصية</Link></p>
           </div>
           <div>
             <h3>تواصل معنا</h3>

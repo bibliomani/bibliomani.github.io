@@ -2,7 +2,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect } from 'react'
 import { AuthProvider } from './lib/auth'
 import { Layout, RequireAuth, Spinner } from './components/Layout'
-import { BookDetail, Catalog, Home, NotFound, Publish } from './pages/Public'
+import { BookDetail, Catalog, Home, NotFound, Privacy, Publish } from './pages/Public'
 import { Login, ToLogin } from './pages/Auth'
 import { Account, Submit, SubmissionView } from './pages/Author'
 
@@ -36,6 +36,7 @@ export default function App() {
             <Route path="/books" element={<Catalog />} />
             <Route path="/books/:slug" element={<BookDetail />} />
             <Route path="/publish" element={<Publish />} />
+            <Route path="/privacy" element={<Privacy />} />
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<ToLogin />} />
             <Route path="/forgot" element={<ToLogin />} />

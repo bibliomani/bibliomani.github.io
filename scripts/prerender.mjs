@@ -48,6 +48,7 @@ const urls = []
 urls.push(page({ route: '', title: '', description: 'إصدارات ببلوماني للنشر والتوزيع، وبوابة الكتّاب لتقديم مخطوطاتهم وحساب تكلفة النشر ومتابعة كتبهم مرحلة بمرحلة.' }))
 urls.push(page({ route: 'books/', title: 'إصداراتنا', description: 'كل كتب ببلوماني للنشر والتوزيع.' }))
 urls.push(page({ route: 'publish/', title: 'انشر كتابك', description: 'احسب تكلفة نشر كتابك فورًا وأرسل مخطوطك للدراسة، ثم تابع كل مرحلة من حسابك.' }))
+urls.push(page({ route: 'privacy/', title: 'سياسة الخصوصية', description: 'كيف تتعامل ببلوماني للنشر والتوزيع مع بياناتك.' }))
 for (const r of ['login/', 'signup/', 'forgot/', 'reset/', 'submit/', 'account/', 'staff/']) page({ route: r, title: '' })
 
 // Any other path (e.g. /account/s/<id>) falls back to the app.
