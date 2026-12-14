@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { AuthProvider } from './lib/auth'
 import { Layout, RequireAuth, Spinner } from './components/Layout'
 import { BookDetail, Catalog, Home, NotFound, Publish } from './pages/Public'
-import { Forgot, Login, Reset, Signup } from './pages/Auth'
+import { Login, ToLogin } from './pages/Auth'
 import { Account, Submit, SubmissionView } from './pages/Author'
 
 // Staff screens load only for staff, keeping the public site light.
@@ -37,9 +37,9 @@ export default function App() {
             <Route path="/books/:slug" element={<BookDetail />} />
             <Route path="/publish" element={<Publish />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route path="/forgot" element={<Forgot />} />
-            <Route path="/reset" element={<Reset />} />
+            <Route path="/signup" element={<ToLogin />} />
+            <Route path="/forgot" element={<ToLogin />} />
+            <Route path="/reset" element={<ToLogin />} />
             <Route path="/submit" element={<RequireAuth><Submit /></RequireAuth>} />
             <Route path="/account" element={<RequireAuth><Account /></RequireAuth>} />
             <Route path="/account/s/:id" element={<RequireAuth><SubmissionView /></RequireAuth>} />

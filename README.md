@@ -31,10 +31,11 @@
 2. **Authentication ← URL Configuration**:
    - Site URL: عنوان الموقع (مثل `https://your-domain.com`).
    - Redirect URLs: أضف `https://your-domain.com/**` و `http://localhost:5173/**`.
-3. **البريد (مهم):** بريد Supabase المدمج لا يرسل إلا لأعضاء فريق المشروع، وبحدّ ضئيل.
-   اربط مزوّد SMTP مجانيًا (Resend: 3000 رسالة/شهر، أو Brevo: 300/يوم) من
-   **Authentication ← Emails ← SMTP Settings**. بدونه لن تصل رسائل التفعيل واستعادة كلمة المرور.
-   حل مؤقت: أوقف **Confirm email** في **Authentication ← Sign In / Providers ← Email** ليدخل الكاتب مباشرة.
+3. **الدخول بحساب Google فقط** (لا كلمات مرور ولا رسائل تفعيل):
+   - في Google Cloud ← Google Auth Platform: أنشئ OAuth client من نوع *Web application*،
+     وأضف في *Authorized redirect URIs*: `https://<PROJECT_REF>.supabase.co/auth/v1/callback`،
+     وفي *Authorized JavaScript origins* عنوان الموقع. ثم من *Audience* اضغط **Publish app**.
+   - في Supabase ← Authentication ← Sign In / Providers: فعّل **Google** وضع Client ID و Client Secret، وأوقف **Email**.
 4. خذ من **Settings ← API Keys**: عنوان المشروع والمفتاح **Publishable** (يبدأ بـ `sb_publishable_`).
    ⚠️ المفتاح **Secret** (`sb_secret_`) لا يوضع في الموقع ولا يُرسل لأحد.
 
@@ -80,7 +81,7 @@ npx supabase functions deploy files
 5. **نطاق خاص:** Settings ← Pages ← Custom domain، ثم سجل `CNAME` عند مزوّد النطاق يشير إلى `user.github.io`.
 
 ### 5. أول مدير
-سجّل حسابًا عاديًا من الموقع، ثم في **SQL Editor**:
+ادخل إلى الموقع مرة بحساب Google، ثم في **SQL Editor**:
 ```sql
 update public.profiles set roles = '{owner}' where email = 'owner@example.com';
 ```

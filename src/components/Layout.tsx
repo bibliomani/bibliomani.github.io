@@ -30,10 +30,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="actions row">
             {session
               ? <button className="btn ghost sm" onClick={signOut}>خروج</button>
-              : <>
-                  <Link to="/login" className="btn ghost sm">دخول</Link>
-                  <Link to="/signup" className="btn sm">حساب جديد</Link>
-                </>}
+              : <Link to="/login" className="btn sm">الدخول</Link>}
           </div>
           <button className="btn ghost menu-btn" aria-label="القائمة" onClick={() => setOpen(!open)}>☰</button>
         </div>

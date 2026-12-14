@@ -277,7 +277,7 @@ export function TeamAdmin() {
       <h1>الطاقم</h1>
       <div className="card">
         <h3>إضافة عضو أو تعديل صلاحياته</h3>
-        <p className="muted">يُنشئ العضو حسابًا عاديًا من صفحة "حساب جديد"، ثم تمنحه هنا دوره ببريده.</p>
+        <p className="muted">يدخل العضو إلى الموقع مرة واحدة بحساب Google، ثم تمنحه هنا دوره ببريده.</p>
         <ErrorBox error={error} />
         {msg && <div className="alert ok">{msg}</div>}
         <Field label="البريد الإلكتروني" style={{ maxWidth: 380 }}><input className="ltr" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>

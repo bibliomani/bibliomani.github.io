@@ -116,6 +116,9 @@ export function Account() {
           <Link to="/submit" className="btn">طلب نشر جديد</Link>
         </div>
       </div>
+      {profile && !profile.phone && !edit && (
+        <div className="alert info">أضف رقم هاتفك لتتواصل معك الدار بسرعة. <button className="btn secondary sm" onClick={() => setEdit(true)}>إضافة الهاتف</button></div>
+      )}
       {edit && (
         <div className="card">
           <ErrorBox error={error} />

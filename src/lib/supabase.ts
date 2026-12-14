@@ -18,6 +18,7 @@ export function coverUrl(path: string | null | undefined): string | null {
 export function errorText(e: unknown): string {
   const m = (e as { message?: string })?.message || String(e)
   const map: [RegExp, string][] = [
+    [/provider is not enabled|Unsupported provider/i, 'الدخول بحساب Google غير مفعّل بعد.'],
     [/Invalid login credentials/i, 'البريد أو كلمة المرور غير صحيحة.'],
     [/Email not confirmed/i, 'لم يُؤكَّد البريد بعد. افتح الرسالة التي وصلتك.'],
     [/User already registered/i, 'هذا البريد مسجَّل من قبل. سجّل الدخول.'],
