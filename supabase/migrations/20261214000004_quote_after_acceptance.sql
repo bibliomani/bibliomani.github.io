@@ -102,7 +102,7 @@ begin
   update public.submissions set options = p_options, quote = q where id = p_id;
   perform public.log_event(p_id, null, 'quote',
     'اختار الكاتب مواصفات الطبعة: ' || (q ->> 'copies') || ' نسخة، التكلفة التقديرية '
-    || to_char((q ->> 'total')::numeric, 'FM999G999G999') || ' ' || (q ->> 'currency'));
+    || replace(to_char((q ->> 'total')::numeric, 'FM999G999G999'), ',', ' ') || ' ' || (q ->> 'currency'));
   return q;
 end $$;
 

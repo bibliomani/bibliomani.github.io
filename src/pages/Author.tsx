@@ -190,9 +190,9 @@ export function SubmissionView() {
       </div>
       <div className="alert info">{statusExplain[s.status]}{s.decision_note && <><br /><b>ملاحظة الدار:</b> {s.decision_note}</>}</div>
 
+      {s.status === 'accepted' && <ChooseSpecs submission={s} onDone={data.reload} />}
       <div className="grid-2" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(280px, 1fr)' }}>
         <div className="stack">
-          {s.status === 'accepted' && <ChooseSpecs submission={s} onDone={data.reload} />}
           {data.stages.length > 0 && (
             <div className="card">
               <Progress stages={data.stages} />

@@ -30,7 +30,8 @@ export const stageStatusLabel: Record<StageStatus, string> = {
 
 export function money(n: number | null | undefined, currency = 'دج'): string {
   if (n == null || Number.isNaN(Number(n))) return '—'
-  return `${Number(n).toLocaleString('ar-DZ', { maximumFractionDigits: 2 })} ${currency}`
+  // Grouped with spaces (118 353): a dot reads as a decimal point in Algeria.
+  return `${Number(n).toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, ' ')} ${currency}`
 }
 
 export function dateTime(s: string | null | undefined): string {
