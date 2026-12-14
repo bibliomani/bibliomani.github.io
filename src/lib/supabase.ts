@@ -31,7 +31,11 @@ export function errorText(e: unknown): string {
     [/invalid transition/i, 'لا يمكن الانتقال إلى هذه الحالة من الحالة الحالية.'],
     [/duplicate key.*slug/i, 'هذا المعرّف (slug) مستعمل لكتاب آخر.'],
     [/Failed to fetch|NetworkError/i, 'تعذّر الاتصال. تحقّق من الإنترنت.'],
+    [/schema cache|PGRST20[0-9]|relation .* does not exist/i, 'الموقع قيد الإعداد ولم تُجهَّز بياناته بعد.'],
   ]
   for (const [re, t] of map) if (re.test(m)) return t
-  return m
+  // Our own messages are Arabic; anything else is a technical message people can't act on.
+  if (/[\u0600-\u06FF]/.test(m)) return m
+  console.error(m)
+  return 'حدث خطأ غير متوقع. أعد المحاولة بعد قليل، وإن تكرر فراسل الدار.'
 }

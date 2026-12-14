@@ -5,7 +5,7 @@ import { useAuth } from '../lib/auth'
 import { dateOnly, money } from '../lib/labels'
 import { uploadFile, ACCEPT_MANUSCRIPT } from '../lib/files'
 import type { QuoteOptions, Submission } from '../lib/types'
-import { ErrorBox, Spinner } from '../components/Layout'
+import { ErrorBox, Field, LoadError, Spinner, rowOpen } from '../components/Layout'
 import { SubmissionBadge } from '../components/Badges'
 import { PriceCalculator, QuoteLines, defaultOptions, usePricing } from '../components/PriceCalculator'
 import { EventsFeed, FileList, MessagesPanel, Progress, StageTimeline, UploadBox, useSubmission } from '../components/SubmissionParts'
@@ -13,7 +13,7 @@ import { useTitle } from './useTitle'
 
 export function Submit() {
   useTitle('إرسال مخطوط')
-  const pricing = usePricing()
+  const { pricing, error: pricingError, retry } = usePricing()
   const loc = useLocation()
   const nav = useNavigate()
   const [opts, setOpts] = useState<QuoteOptions | null>((loc.state as { options?: QuoteOptions } | null)?.options ?? null)
@@ -46,6 +46,7 @@ export function Submit() {
   }
 
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
+  if (pricingError) return <div className="container section"><LoadError error={pricingError} onRetry={retry} /></div>
   if (!pricing || !opts) return <Spinner />
   return (
     <form className="container section stack" onSubmit={submit}>
@@ -59,12 +60,12 @@ export function Submit() {
         <div className="field"><label htmlFor="s">ملخص العمل *</label><textarea id="s" required maxLength={5000} value={f.synopsis} onChange={set('synopsis')} /></div>
         <div className="field"><label htmlFor="b">نبذة عنك</label><textarea id="b" maxLength={3000} value={f.bio} onChange={set('bio')} style={{ minHeight: 80 }} /></div>
         <div className="field">
-          <label>ملف المخطوط *</label>
-          <div className="dropzone" onClick={() => fileInput.current?.click()}
+          <b style={{ display: 'block', marginBottom: '.35rem' }}>ملف المخطوط *</b>
+          <label className="dropzone"
             onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); setFile(e.dataTransfer.files[0] ?? null) }}>
-            {file ? <b>{file.name}</b> : 'اسحب الملف هنا أو انقر للاختيار'}
-            <input ref={fileInput} type="file" accept={ACCEPT_MANUSCRIPT} hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          </div>
+            {file ? <b>{file.name}</b> : 'اختر ملف المخطوط أو اسحبه إلى هنا'}
+            <input ref={fileInput} type="file" accept={ACCEPT_MANUSCRIPT} className="sr-only" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          </label>
           <div className="hint">Word أو PDF أو ODT، حتى 50 م.ب.</div>
         </div>
       </div>
@@ -86,15 +87,19 @@ export function Account() {
   const { profile, refresh } = useAuth()
   const nav = useNavigate()
   const [subs, setSubs] = useState<Submission[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [edit, setEdit] = useState(false)
   const [p, setP] = useState({ full_name: '', phone: '' })
   const [error, setError] = useState<string | null>(null)
   useEffect(() => {
     if (!profile) return
     setP({ full_name: profile.full_name, phone: profile.phone })
+    setLoadError(null)
     supabase.from('submissions').select('*').eq('author_id', profile.id).order('created_at', { ascending: false })
-      .then(({ data }) => setSubs((data as Submission[]) ?? []))
-  }, [profile])
+      .then(({ data, error }) => { if (error) setLoadError(errorText(error)); else setSubs((data as Submission[]) ?? []) },
+        (e) => setLoadError(errorText(e)))
+  }, [profile, attempt])
   const save = async () => {
     const { error } = await supabase.from('profiles').update(p).eq('id', profile!.id)
     if (error) setError(errorText(error)); else { setEdit(false); refresh() }
@@ -115,14 +120,14 @@ export function Account() {
         <div className="card">
           <ErrorBox error={error} />
           <div className="grid-2" style={{ gap: '0 1.25rem' }}>
-            <div className="field"><label>الاسم الكامل</label><input value={p.full_name} onChange={(e) => setP({ ...p, full_name: e.target.value })} /></div>
-            <div className="field"><label>الهاتف</label><input className="ltr" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} /></div>
+            <Field label="الاسم الكامل"><input value={p.full_name} onChange={(e) => setP({ ...p, full_name: e.target.value })} autoComplete="name" /></Field>
+            <Field label="الهاتف"><input type="tel" className="ltr" value={p.phone} onChange={(e) => setP({ ...p, phone: e.target.value })} autoComplete="tel" /></Field>
           </div>
           <button className="btn" onClick={save}>حفظ</button>
         </div>
       )}
       <h2>طلبات النشر</h2>
-      {!subs ? <Spinner /> : subs.length === 0 ? (
+      {loadError ? <LoadError error={loadError} onRetry={() => setAttempt((n) => n + 1)} /> : !subs ? <Spinner /> : subs.length === 0 ? (
         <div className="card empty">
           <p>لم ترسل أي طلب بعد.</p>
           <Link to="/publish" className="btn">احسب التكلفة وأرسل مخطوطك</Link>
@@ -133,9 +138,9 @@ export function Account() {
             <thead><tr><th>#</th><th>العنوان</th><th>الحالة</th><th>التاريخ</th><th>التكلفة</th></tr></thead>
             <tbody>
               {subs.map((s) => (
-                <tr key={s.id} className="clickable" onClick={() => nav(`/account/s/${s.id}`)}>
+                <tr key={s.id} className="clickable" onClick={rowOpen(() => nav(`/account/s/${s.id}`))}>
                   <td>{s.ref}</td>
-                  <td><Link to={`/account/s/${s.id}`} onClick={(e) => e.stopPropagation()}>{s.title}</Link></td>
+                  <td><Link to={`/account/s/${s.id}`}>{s.title}</Link></td>
                   <td><SubmissionBadge status={s.status} /></td>
                   <td>{dateOnly(s.created_at)}</td>
                   <td>{money(s.final_price ?? s.quote?.total, s.quote?.currency)}</td>
@@ -153,7 +158,7 @@ const statusExplain: Record<string, string> = {
   submitted: 'وصلنا طلبك، وسيبدأ فريق القراءة بدراسته قريبًا.',
   under_review: 'لجنة القراءة تدرس مخطوطك الآن.',
   rejected: 'نعتذر، لم يُقبل العمل للنشر هذه المرة.',
-  in_production: 'مبروك! قُبل كتابك، وهذه مراحل إنجازه. ستتحدّث الصفحة تلقائيًا مع كل خطوة.',
+  in_production: 'قُبل كتابك للنشر، وهذه مراحل إنجازه. تتحدّث الصفحة وحدها مع كل خطوة.',
   completed: 'اكتمل كتابك. شكرًا لثقتك بنا.',
   cancelled: 'أُلغي هذا الطلب.',
 }

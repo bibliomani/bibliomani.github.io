@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { cloneElement, useId, useState, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, useLocation } from 'react-router-dom'
 import { site } from '../config'
 import { useAuth } from '../lib/auth'
@@ -83,4 +83,44 @@ export function RequireAuth({ children, staff = false }: { children: ReactNode; 
 
 export function ErrorBox({ error }: { error: string | null }) {
   return error ? <div className="alert error" role="alert">{error}</div> : null
+}
+
+// A label tied to its control (screen readers read it; clicking it focuses the field).
+export function Field({ label, hint, children, className, style, hiddenLabel }: {
+  label: ReactNode
+  hint?: ReactNode
+  children: ReactElement<{ id?: string; 'aria-describedby'?: string }>
+  className?: string
+  style?: CSSProperties
+  hiddenLabel?: boolean
+}) {
+  const auto = useId()
+  const id = children.props.id ?? auto
+  const hintId = hint ? `${id}-hint` : undefined
+  return (
+    <div className={`field ${className ?? ''}`} style={style}>
+      <label htmlFor={id} className={hiddenLabel ? 'sr-only' : undefined}>{label}</label>
+      {cloneElement(children, { id, 'aria-describedby': hintId })}
+      {hint && <div className="hint" id={hintId}>{hint}</div>}
+    </div>
+  )
+}
+
+// A failed request says so and offers a retry, instead of looking empty.
+export function LoadError({ error, onRetry }: { error: string; onRetry?: () => void }) {
+  return (
+    <div className="alert error" role="alert">
+      تعذّر التحميل: {error}
+      {onRetry && <> <button className="btn secondary sm" onClick={onRetry} style={{ marginInlineStart: '.5rem' }}>إعادة المحاولة</button></>}
+    </div>
+  )
+}
+
+// Clicking anywhere on a table row opens it; the link inside stays the real control.
+export function rowOpen(go: () => void) {
+  return (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a, button, input, select, textarea')) return
+    if (window.getSelection()?.toString()) return
+    go()
+  }
 }

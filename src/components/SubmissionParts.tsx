@@ -5,6 +5,7 @@ import { dateTime, fileSize, roleLabel } from '../lib/labels'
 import { downloadFile, deleteFile, uploadFile, ACCEPT_STAGE } from '../lib/files'
 import type { EventRow, FileRow, Message, Role, Stage, Submission } from '../lib/types'
 import { StageBadge } from './Badges'
+import { Field } from './Layout'
 
 export interface SubmissionData {
   submission: Submission | null
@@ -68,7 +69,7 @@ export function Progress({ stages }: { stages: Stage[] }) {
   return (
     <div>
       <div className="row between" style={{ marginBottom: '.35rem' }}>
-        <b>التقدم</b><span className="muted">{done} من {stages.length} مراحل · {pct}%</span>
+        <b>التقدم</b><span className="muted">{done} من {stages.length} مراحل ({pct}%)</span>
       </div>
       <div className="progress"><div style={{ width: `${pct}%` }} /></div>
     </div>
@@ -136,7 +137,9 @@ function StageActions({ stage, data, mode }: { stage: Stage; data: SubmissionDat
     return (
       <div className="stage-actions">
         <p style={{ marginBottom: '.5rem' }}><b>مطلوب منك:</b> راجع الملفات أعلاه، ثم وافق أو اطلب تعديلًا.</p>
-        <textarea placeholder="ملاحظاتك (اختياري عند الموافقة، ضروري عند طلب تعديل)" value={note} onChange={(e) => setNote(e.target.value)} />
+        <Field label="ملاحظاتك" hint="اختيارية عند الموافقة، وضرورية عند طلب تعديل." style={{ marginBottom: 0 }}>
+          <textarea value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
         {error && <div className="alert error" style={{ marginTop: '.5rem' }}>{error}</div>}
         <div className="row" style={{ marginTop: '.6rem' }}>
           <button className="btn ok" disabled={busy} onClick={() => move('done')}>أوافق</button>
@@ -148,7 +151,9 @@ function StageActions({ stage, data, mode }: { stage: Stage; data: SubmissionDat
 
   return (
     <div className="stage-actions">
-      <textarea placeholder="ملاحظة تظهر للكاتب (اختياري)" value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 70 }} />
+      <Field label="ملاحظة للكاتب" hint="اختيارية، وتظهر في صفحة الكاتب." style={{ marginBottom: 0 }}>
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 70 }} />
+      </Field>
       {error && <div className="alert error" style={{ marginTop: '.5rem' }}>{error}</div>}
       <div className="row" style={{ marginTop: '.6rem' }}>
         {stage.status !== 'in_progress' && stage.status !== 'done' && <button className="btn teal sm" disabled={busy} onClick={() => move('in_progress')}>بدء العمل</button>}
@@ -172,12 +177,12 @@ export function FileList({ files, onChange }: { files: FileRow[]; onChange?: () 
       <ul className="files">
         {files.map((f) => (
           <li key={f.id}>
-            <span className="icon">{ext(f.filename)}</span>
+            <span className="icon" aria-hidden>{ext(f.filename)}</span>
             <div className="grow">
               <div className="name">{f.filename}</div>
-              <small>{fileSize(f.size)} · {f.uploader_name} · {dateTime(f.created_at)}{!f.visible_to_author && ' · مخفي عن الكاتب'}</small>
+              <small>{fileSize(f.size)}، {f.uploader_name}، {dateTime(f.created_at)}{!f.visible_to_author && '، مخفي عن الكاتب'}</small>
             </div>
-            <button className="btn secondary sm" onClick={() => downloadFile(f.id).catch((e) => setError(errorText(e)))}>تنزيل</button>
+            <button className="btn secondary sm" aria-label={`تنزيل ${f.filename}`} onClick={() => downloadFile(f.id).catch((e) => setError(errorText(e)))}>تنزيل</button>
             {(has('owner') || f.uploaded_by === session?.user.id) && (
               <button className="btn danger sm" onClick={async () => {
                 if (!window.confirm(`حذف "${f.filename}"؟`)) return
@@ -221,14 +226,14 @@ export function UploadBox({ submissionId, stageId, kind, accept, onDone, staff, 
 
   return (
     <div style={{ marginTop: '.75rem' }}>
-      <div className={`dropzone ${over ? 'over' : ''}`} onClick={() => input.current?.click()}
+      <label className={`dropzone ${over ? 'over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); send(e.dataTransfer.files[0]) }}>
         {progress == null
-          ? <span>{label ?? 'اسحب ملفًا هنا أو انقر للاختيار'}</span>
-          : <span>جارٍ الرفع… {Math.round(progress * 100)}%</span>}
-        <input ref={input} type="file" accept={accept} hidden onChange={(e) => send(e.target.files?.[0])} />
-      </div>
+          ? <span>{label ?? 'اختر ملفًا أو اسحبه إلى هنا'}</span>
+          : <span role="status">جارٍ الرفع… {Math.round(progress * 100)}%</span>}
+        <input ref={input} type="file" accept={accept} className="sr-only" disabled={progress != null} onChange={(e) => send(e.target.files?.[0])} />
+      </label>
       {staff && kind === 'stage' && (
         <label className="check" style={{ fontWeight: 400, fontSize: '.9rem' }}>
           <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} /> ملف داخلي (لا يراه الكاتب)
@@ -262,15 +267,17 @@ export function MessagesPanel({ data, staff }: { data: SubmissionData; staff?: b
         {data.messages.length === 0 && <div className="empty" style={{ padding: '1rem' }}>لا رسائل بعد.</div>}
         {data.messages.map((m) => (
           <div key={m.id} className={`msg ${m.sender_id === session?.user.id ? 'mine' : 'theirs'} ${m.internal ? 'internal' : ''}`}>
-            <div className="who">{m.sender_name}{m.from_staff && ' · الدار'}{m.internal && ' · ملاحظة داخلية'} · {dateTime(m.created_at)}</div>
+            <div className="who">{m.sender_name}{m.from_staff && ' (الدار)'}{m.internal && '، ملاحظة داخلية'}، {dateTime(m.created_at)}</div>
             {m.body}
           </div>
         ))}
         <div ref={end} />
       </div>
       <div style={{ marginTop: '.75rem' }}>
-        <textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="اكتب رسالة…" style={{ minHeight: 70 }}
-          onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }} />
+        <Field label="رسالة جديدة" style={{ marginBottom: 0 }}>
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} style={{ minHeight: 70 }}
+            onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) send() }} />
+        </Field>
         {error && <div className="alert error" style={{ marginTop: '.5rem' }}>{error}</div>}
         <div className="row between" style={{ marginTop: '.5rem' }}>
           {staff
@@ -291,8 +298,8 @@ export function EventsFeed({ events }: { events: EventRow[] }) {
       <ul className="feed">
         {events.map((e) => (
           <li key={e.id}>
-            <div>{e.message}{!e.visible_to_author && <small> · داخلي</small>}</div>
-            <div className="when">{e.actor_name && `${e.actor_name} · `}{dateTime(e.created_at)}</div>
+            <div>{e.message}{!e.visible_to_author && <small> (داخلي)</small>}</div>
+            <div className="when">{e.actor_name && `${e.actor_name}، `}{dateTime(e.created_at)}</div>
           </li>
         ))}
       </ul>

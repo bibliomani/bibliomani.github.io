@@ -496,7 +496,7 @@ begin
                   where submission_id = st.submission_id and status <> 'done') then
     if sub.status <> 'completed' then
       update public.submissions set status = 'completed' where id = sub.id;
-      perform public.log_event(sub.id, null, 'status', 'اكتملت كل المراحل، مبروك!');
+      perform public.log_event(sub.id, null, 'status', 'اكتملت كل المراحل، مبروك.');
     end if;
   elsif sub.status = 'completed' then
     update public.submissions set status = 'in_production' where id = sub.id;

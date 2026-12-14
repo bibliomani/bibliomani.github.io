@@ -5,11 +5,18 @@ import type { Pricing, Quote, QuoteOptions } from '../lib/types'
 
 export function usePricing() {
   const [pricing, setPricing] = useState<Pricing | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    setError(null)
     supabase.from('settings').select('value').eq('key', 'pricing').maybeSingle()
-      .then(({ data }) => setPricing((data?.value as Pricing) ?? null))
-  }, [])
-  return pricing
+      .then(({ data, error }) => {
+        if (error) setError(errorText(error))
+        else if (!data) setError('جدول الأسعار غير مُعدّ بعد.')
+        else setPricing(data.value as Pricing)
+      }, (e) => setError(errorText(e)))
+  }, [attempt])
+  return { pricing, error, retry: () => setAttempt((n) => n + 1) }
 }
 
 export function defaultOptions(p: Pricing): QuoteOptions {
@@ -106,15 +113,17 @@ export function PriceCalculator({ pricing, value, onChange, showReceipt = true }
             </select>
           </div>
         </div>
-        <label>الخدمات</label>
-        {pricing.services.map((s) => (
-          <label key={s.id} className="check">
-            <input type="checkbox" checked={s.required || value.services.includes(s.id)} disabled={s.required}
-              onChange={() => toggle(s.id)} />
-            {s.name}
-            {s.required && <small>(إلزامية)</small>}
-          </label>
-        ))}
+        <fieldset className="plain">
+          <legend>الخدمات</legend>
+          {pricing.services.map((s) => (
+            <label key={s.id} className="check">
+              <input type="checkbox" checked={s.required || value.services.includes(s.id)} disabled={s.required}
+                onChange={() => toggle(s.id)} />
+              {s.name}
+              {s.required && <small>(إلزامية)</small>}
+            </label>
+          ))}
+        </fieldset>
       </div>
 
       {showReceipt && (

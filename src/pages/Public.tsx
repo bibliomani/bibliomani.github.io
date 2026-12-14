@@ -1,33 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { site } from '../config'
-import { supabase } from '../lib/supabase'
+import { supabase, errorText } from '../lib/supabase'
 import { money } from '../lib/labels'
 import type { Book, Pricing, QuoteOptions, StageTemplate } from '../lib/types'
 import { BookCard, Cover } from '../components/BookCard'
-import { Spinner } from '../components/Layout'
+import { Field, LoadError, Spinner } from '../components/Layout'
 import { PriceCalculator, defaultOptions, usePricing } from '../components/PriceCalculator'
 import { useTitle } from './useTitle'
 
 function useBooks() {
   const [books, setBooks] = useState<Book[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    setError(null)
     supabase.from('books').select('*').eq('is_published', true)
       .order('featured', { ascending: false }).order('created_at', { ascending: false })
-      .then(({ data }) => setBooks((data as Book[]) ?? []))
-  }, [])
-  return books
+      .then(({ data, error }) => { if (error) setError(errorText(error)); else setBooks((data as Book[]) ?? []) },
+        (e) => setError(errorText(e)))
+  }, [attempt])
+  return { books, error, retry: () => setAttempt((n) => n + 1) }
 }
 
 export function Home() {
   useTitle()
-  const books = useBooks()
+  const { books, error, retry } = useBooks()
   return (
     <>
       <section className="hero">
         <div className="container">
           <div>
-            <h1>{site.tagline.split(' ').slice(0, 2).join(' ')} <span>{site.tagline.split(' ').slice(2).join(' ')}</span></h1>
+            <h1>{site.tagline}</h1>
             <p className="lead">{site.about}</p>
             <div className="row" style={{ marginTop: '1.5rem' }}>
               <Link to="/publish" className="btn lg">انشر كتابك معنا</Link>
@@ -42,9 +46,9 @@ export function Home() {
         <div className="container">
           <div className="panel-title">
             <h2>أحدث الإصدارات</h2>
-            <Link to="/books">كل الكتب ←</Link>
+            <Link to="/books">كل الكتب</Link>
           </div>
-          {!books ? <Spinner /> : books.length === 0
+          {error ? <LoadError error={error} onRetry={retry} /> : !books ? <Spinner /> : books.length === 0
             ? <div className="empty">ستُعرض إصدارات الدار هنا قريبًا.</div>
             : <div className="book-grid">{books.slice(0, 8).map((b) => <BookCard key={b.id} book={b} />)}</div>}
         </div>
@@ -54,14 +58,14 @@ export function Home() {
         <div className="container grid-2" style={{ alignItems: 'center' }}>
           <div>
             <h2>لديك مخطوط؟</h2>
-            <p>أرسل مخطوطك عبر الموقع، واحسب تكلفة النشر فورًا حسب عدد النسخ والمواصفات. بعد القبول تتابع كل مرحلة من مراحل كتابك لحظة بلحظة: التدقيق، الإخراج، الغلاف، حتى الطباعة.</p>
-            <Link to="/publish" className="btn">ابدأ الآن</Link>
+            <p>احسب تكلفة النشر حسب عدد النسخ والمواصفات قبل أن ترسل أي شيء.</p>
+            <Link to="/publish" className="btn">احسب التكلفة</Link>
           </div>
-          <div className="steps">
-            <div className="step"><h3>أرسل مخطوطك</h3><p>املأ الطلب وارفع الملف.</p></div>
-            <div className="step"><h3>نقرأ وندرس</h3><p>لجنة القراءة تدرس العمل وترد عليك.</p></div>
-            <div className="step"><h3>تابع كتابك</h3><p>كل مرحلة تظهر لك فور إنجازها.</p></div>
-          </div>
+          <ol className="process">
+            <li>ترسل مخطوطك وتختار مواصفات الطبعة.</li>
+            <li>تدرسه لجنة القراءة وتردّ عليك في حسابك.</li>
+            <li>بعد القبول تتابع التدقيق والإخراج والغلاف والطباعة، مرحلة بمرحلة.</li>
+          </ol>
         </div>
       </section>
     </>
@@ -70,7 +74,7 @@ export function Home() {
 
 export function Catalog() {
   useTitle('إصداراتنا')
-  const books = useBooks()
+  const { books, error, retry } = useBooks()
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
   const cats = useMemo(() => [...new Set((books ?? []).map((b) => b.category).filter(Boolean))], [books])
@@ -81,15 +85,19 @@ export function Catalog() {
     <div className="container section">
       <h1>إصداراتنا</h1>
       <div className="row" style={{ margin: '1rem 0 2rem' }}>
-        <input className="grow" placeholder="ابحث بالعنوان أو اسم الكاتب…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 420 }} />
+        <Field label="بحث في الكتب" hiddenLabel className="grow" style={{ maxWidth: 420, margin: 0 }}>
+          <input type="search" placeholder="العنوان أو اسم الكاتب" value={q} onChange={(e) => setQ(e.target.value)} />
+        </Field>
         {cats.length > 0 && (
-          <select value={cat} onChange={(e) => setCat(e.target.value)} style={{ width: 'auto' }}>
-            <option value="">كل التصنيفات</option>
-            {cats.map((c) => <option key={c}>{c}</option>)}
-          </select>
+          <Field label="التصنيف" hiddenLabel style={{ margin: 0 }}>
+            <select value={cat} onChange={(e) => setCat(e.target.value)} style={{ width: 'auto' }}>
+              <option value="">كل التصنيفات</option>
+              {cats.map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </Field>
         )}
       </div>
-      {!books ? <Spinner /> : shown.length === 0
+      {error ? <LoadError error={error} onRetry={retry} /> : !books ? <Spinner /> : shown.length === 0
         ? <div className="empty">لا توجد كتب مطابقة.</div>
         : <div className="book-grid">{shown.map((b) => <BookCard key={b.id} book={b} />)}</div>}
     </div>
@@ -99,10 +107,16 @@ export function Catalog() {
 export function BookDetail() {
   const { slug } = useParams()
   const [book, setBook] = useState<Book | null | undefined>(undefined)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
-    supabase.from('books').select('*').eq('slug', slug ?? '').maybeSingle().then(({ data }) => setBook((data as Book) ?? null))
-  }, [slug])
+    setError(null)
+    supabase.from('books').select('*').eq('slug', slug ?? '').maybeSingle()
+      .then(({ data, error }) => { if (error) setError(errorText(error)); else setBook((data as Book) ?? null) },
+        (e) => setError(errorText(e)))
+  }, [slug, attempt])
   useTitle(book?.title)
+  if (error) return <div className="container section"><LoadError error={error} onRetry={() => setAttempt((n) => n + 1)} /></div>
   if (book === undefined) return <Spinner />
   if (book === null) return <NotFound />
   return (
@@ -138,7 +152,7 @@ export function useStageTemplates() {
 
 export function Publish() {
   useTitle('انشر كتابك')
-  const pricing = usePricing()
+  const { pricing, error: pricingError, retry } = usePricing()
   const stages = useStageTemplates()
   const [opts, setOpts] = useState<QuoteOptions | null>(null)
   useEffect(() => { if (pricing && !opts) setOpts(defaultOptions(pricing)) }, [pricing, opts])
@@ -151,7 +165,7 @@ export function Publish() {
       </div>
 
       <h2>حاسبة التكلفة</h2>
-      {!pricing || !opts ? <Spinner /> : <PriceCalculator pricing={pricing as Pricing} value={opts} onChange={setOpts} />}
+      {pricingError ? <LoadError error={pricingError} onRetry={retry} /> : !pricing || !opts ? <Spinner /> : <PriceCalculator pricing={pricing as Pricing} value={opts} onChange={setOpts} />}
 
       {stages.length > 0 && (
         <>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase, coverUrl, errorText } from '../../lib/supabase'
 import { roleLabel, staffRoles } from '../../lib/labels'
 import type { Book, Pricing, Profile, Role, StageRole, StageTemplate } from '../../lib/types'
-import { ErrorBox, Spinner } from '../../components/Layout'
+import { ErrorBox, Field, Spinner } from '../../components/Layout'
 import { useTitle } from '../useTitle'
 
 // ---------------------------------------------------------------- Catalog
@@ -62,22 +62,22 @@ export function BooksAdmin() {
         <div className="card">
           <h3>{edit.id ? 'تعديل كتاب' : 'كتاب جديد'}</h3>
           <div className="grid-2" style={{ gap: '0 1.25rem' }}>
-            <div className="field"><label>العنوان *</label><input value={edit.title ?? ''} onChange={set('title')} /></div>
-            <div className="field"><label>الكاتب *</label><input value={edit.author_name ?? ''} onChange={set('author_name')} /></div>
-            <div className="field"><label>التصنيف</label><input value={edit.category ?? ''} onChange={set('category')} placeholder="رواية، شعر…" /></div>
-            <div className="field"><label>المعرّف في الرابط (slug)</label><input className="ltr" value={edit.slug ?? ''} onChange={set('slug')} placeholder="my-book" /><div className="hint">حروف لاتينية صغيرة وأرقام و-. يُولَّد تلقائيًا إن تُرك فارغًا.</div></div>
-            <div className="field"><label>السعر (دج)</label><input type="number" value={edit.price ?? ''} onChange={set('price')} /></div>
-            <div className="field"><label>عدد الصفحات</label><input type="number" value={edit.pages ?? ''} onChange={set('pages')} /></div>
-            <div className="field"><label>سنة النشر</label><input type="number" value={edit.publish_year ?? ''} onChange={set('publish_year')} /></div>
-            <div className="field"><label>ردمك ISBN</label><input className="ltr" value={edit.isbn ?? ''} onChange={set('isbn')} /></div>
+            <Field label="العنوان *"><input value={edit.title ?? ''} onChange={set('title')} /></Field>
+            <Field label="الكاتب *"><input value={edit.author_name ?? ''} onChange={set('author_name')} /></Field>
+            <Field label="التصنيف"><input value={edit.category ?? ''} onChange={set('category')} placeholder="رواية، شعر…" /></Field>
+            <Field label="المعرّف في الرابط (slug)" hint="حروف لاتينية صغيرة وأرقام و-. يُولَّد تلقائيًا إن تُرك فارغًا."><input className="ltr" value={edit.slug ?? ''} onChange={set('slug')} placeholder="my-book" /></Field>
+            <Field label="السعر (دج)"><input type="number" value={edit.price ?? ''} onChange={set('price')} /></Field>
+            <Field label="عدد الصفحات"><input type="number" value={edit.pages ?? ''} onChange={set('pages')} /></Field>
+            <Field label="سنة النشر"><input type="number" value={edit.publish_year ?? ''} onChange={set('publish_year')} /></Field>
+            <Field label="ردمك ISBN"><input className="ltr" value={edit.isbn ?? ''} onChange={set('isbn')} /></Field>
           </div>
-          <div className="field"><label>رابط الشراء (اختياري)</label><input className="ltr" value={edit.buy_url ?? ''} onChange={set('buy_url')} placeholder="https://…" /></div>
-          <div className="field"><label>الوصف</label><textarea value={edit.description ?? ''} onChange={set('description')} /></div>
+          <Field label="رابط الشراء (اختياري)"><input className="ltr" value={edit.buy_url ?? ''} onChange={set('buy_url')} placeholder="https://…" /></Field>
+          <Field label="الوصف"><textarea value={edit.description ?? ''} onChange={set('description')} /></Field>
           <div className="field">
-            <label>الغلاف (JPG/PNG/WebP، حتى 5 م.ب)</label>
+            <label htmlFor="cover-file">الغلاف (JPG/PNG/WebP، حتى 5 م.ب)</label>
             <div className="row">
-              {edit.cover_path && !cover && <img src={coverUrl(edit.cover_path) ?? ''} alt="" style={{ width: 60, borderRadius: 6 }} />}
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setCover(e.target.files?.[0] ?? null)} style={{ width: 'auto' }} />
+              {edit.cover_path && !cover && <img src={coverUrl(edit.cover_path) ?? ''} alt="الغلاف الحالي" style={{ width: 60, borderRadius: 6 }} />}
+              <input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setCover(e.target.files?.[0] ?? null)} style={{ width: 'auto' }} />
             </div>
           </div>
           <label className="check"><input type="checkbox" checked={!!edit.is_published} onChange={(e) => setEdit({ ...edit, is_published: e.target.checked })} /> منشور في الموقع</label>
@@ -127,16 +127,15 @@ function ListEditor<T extends object>({ title, items, cols, onChange, blank }: {
       {items.map((it, i) => (
         <div className="item" key={i} style={{ gridTemplateColumns: grid }}>
           {cols.map((c) => { const v = (it as Record<string, unknown>)[c.key]; return (
-            <div key={c.key}>
-              <label>{c.label}</label>
+            <Field key={c.key} label={c.label} style={{ margin: 0 }}>
               {c.type === 'bool'
                 ? <input type="checkbox" checked={!!v} onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, [c.key]: e.target.checked } : x))} />
                 : <input type={c.type === 'number' ? 'number' : 'text'} step="any" className={c.key === 'id' ? 'ltr' : ''}
                     value={String(v ?? '')}
                     onChange={(e) => onChange(items.map((x, j) => j === i ? { ...x, [c.key]: c.type === 'number' ? Number(e.target.value) : e.target.value } : x))} />}
-            </div>
+            </Field>
           ) })}
-          <button className="btn ghost sm" aria-label="حذف" onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>
+          <button className="btn ghost sm" aria-label={`حذف السطر ${i + 1} من ${title}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>✕</button>
         </div>
       ))}
     </div>
@@ -171,14 +170,14 @@ export function PricingAdmin() {
       {msg && <div className="alert ok">{msg}</div>}
       <div className="card">
         <div className="grid-3" style={{ gap: '0 1rem' }}>
-          <div className="field"><label>العملة</label><input value={p.currency} onChange={(e) => up({ currency: e.target.value })} /></div>
-          <div className="field"><label>أتعاب الدار %</label><input type="number" value={p.publisher_margin_percent} onChange={num('publisher_margin_percent')} /></div>
-          <div className="field"><label>أقل عدد نسخ</label><input type="number" value={p.min_copies} onChange={num('min_copies')} /></div>
-          <div className="field"><label>أكبر عدد نسخ</label><input type="number" value={p.max_copies} onChange={num('max_copies')} /></div>
-          <div className="field"><label>أقل عدد صفحات</label><input type="number" value={p.min_pages} onChange={num('min_pages')} /></div>
-          <div className="field"><label>أكبر عدد صفحات</label><input type="number" value={p.max_pages} onChange={num('max_pages')} /></div>
+          <Field label="العملة"><input value={p.currency} onChange={(e) => up({ currency: e.target.value })} /></Field>
+          <Field label="أتعاب الدار %"><input type="number" value={p.publisher_margin_percent} onChange={num('publisher_margin_percent')} /></Field>
+          <Field label="أقل عدد نسخ"><input type="number" value={p.min_copies} onChange={num('min_copies')} /></Field>
+          <Field label="أكبر عدد نسخ"><input type="number" value={p.max_copies} onChange={num('max_copies')} /></Field>
+          <Field label="أقل عدد صفحات"><input type="number" value={p.min_pages} onChange={num('min_pages')} /></Field>
+          <Field label="أكبر عدد صفحات"><input type="number" value={p.max_pages} onChange={num('max_pages')} /></Field>
         </div>
-        <div className="field"><label>ملاحظة تحت الحاسبة</label><input value={p.note ?? ''} onChange={(e) => up({ note: e.target.value })} /></div>
+        <Field label="ملاحظة تحت الحاسبة"><input value={p.note ?? ''} onChange={(e) => up({ note: e.target.value })} /></Field>
       </div>
       <ListEditor title="المقاسات" items={p.sizes} onChange={(v) => up({ sizes: v })} blank={{ id: '', name: '', page_cost: 0 }}
         cols={[{ key: 'id', label: 'id', width: '110px' }, { key: 'name', label: 'الاسم' }, { key: 'page_cost', label: 'سعر الصفحة', type: 'number', width: '120px' }]} />
@@ -236,16 +235,16 @@ export function StagesAdmin() {
         <div key={s.id} className="card" style={{ opacity: s.active ? 1 : .55 }}>
           <div className="row" style={{ alignItems: 'flex-end' }}>
             <b style={{ fontSize: '1.3rem', width: 28 }}>{i + 1}</b>
-            <div className="grow field" style={{ margin: 0 }}><label>الاسم</label><input value={s.name} onChange={(e) => up(i, { name: e.target.value })} /></div>
-            <div className="field" style={{ margin: 0 }}><label>المسؤول</label>
+            <Field label="الاسم" className="grow" style={{ margin: 0 }}><input value={s.name} onChange={(e) => up(i, { name: e.target.value })} /></Field>
+            <Field label="المسؤول" style={{ margin: 0 }}>
               <select value={s.role} onChange={(e) => up(i, { role: e.target.value as StageRole })}>
                 {(Object.keys(roleLabel) as StageRole[]).map((r) => <option key={r} value={r}>{roleLabel[r]}</option>)}
               </select>
-            </div>
-            <button className="btn ghost sm" onClick={() => move(i, -1)} aria-label="أعلى">▲</button>
-            <button className="btn ghost sm" onClick={() => move(i, 1)} aria-label="أسفل">▼</button>
+            </Field>
+            <button className="btn ghost sm" onClick={() => move(i, -1)} aria-label={`نقل ${s.name} إلى الأعلى`}>▲</button>
+            <button className="btn ghost sm" onClick={() => move(i, 1)} aria-label={`نقل ${s.name} إلى الأسفل`}>▼</button>
           </div>
-          <div className="field" style={{ marginTop: '.75rem' }}><label>الوصف (يراه الكاتب)</label><input value={s.description} onChange={(e) => up(i, { description: e.target.value })} /></div>
+          <Field label="الوصف (يراه الكاتب)" style={{ marginTop: '.75rem' }}><input value={s.description} onChange={(e) => up(i, { description: e.target.value })} /></Field>
           <div className="row between">
             <label className="check"><input type="checkbox" checked={s.active} onChange={(e) => up(i, { active: e.target.checked })} /> مفعّلة</label>
             <button className="btn danger sm" onClick={() => remove(s)}>حذف</button>
@@ -281,7 +280,7 @@ export function TeamAdmin() {
         <p className="muted">يُنشئ العضو حسابًا عاديًا من صفحة "حساب جديد"، ثم تمنحه هنا دوره ببريده.</p>
         <ErrorBox error={error} />
         {msg && <div className="alert ok">{msg}</div>}
-        <div className="field" style={{ maxWidth: 380 }}><label>البريد الإلكتروني</label><input className="ltr" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
+        <Field label="البريد الإلكتروني" style={{ maxWidth: 380 }}><input className="ltr" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
         <div className="row" style={{ marginBottom: '1rem' }}>
           {staffRoles.map((r) => <label key={r} className="check"><input type="checkbox" checked={roles.includes(r)} onChange={() => toggle(r)} /> {roleLabel[r]}</label>)}
         </div>

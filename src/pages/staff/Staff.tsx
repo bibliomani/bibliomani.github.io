@@ -4,7 +4,7 @@ import { supabase, errorText } from '../../lib/supabase'
 import { useAuth } from '../../lib/auth'
 import { dateOnly, money, roleLabel, submissionStatusLabel } from '../../lib/labels'
 import type { Profile, Stage, Submission, SubmissionStatus } from '../../lib/types'
-import { ErrorBox, Spinner } from '../../components/Layout'
+import { ErrorBox, Field, LoadError, Spinner, rowOpen } from '../../components/Layout'
 import { StageBadge, SubmissionBadge } from '../../components/Badges'
 import { QuoteLines } from '../../components/PriceCalculator'
 import { EventsFeed, FileList, MessagesPanel, Progress, StageTimeline, UploadBox, useSubmission } from '../../components/SubmissionParts'
@@ -39,6 +39,8 @@ export function MyTasks() {
   useTitle('مهامي')
   const { profile, has } = useAuth()
   const [tasks, setTasks] = useState<TaskRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [counts, setCounts] = useState<Record<string, number>>({})
   useEffect(() => {
     if (!profile) return
@@ -48,16 +50,18 @@ export function MyTasks() {
       .eq('submissions.status', 'in_production')
       .order('updated_at', { ascending: false })
     if (!has('owner')) q = q.in('role', profile.roles)
-    q.then(({ data }) => {
+    setError(null)
+    q.then(({ data, error }) => {
+      if (error) { setError(errorText(error)); return }
       // Author approval stages are the author's job, not a staff task.
       setTasks(((data as TaskRow[]) ?? []).filter((t) => t.role !== 'author'))
-    })
+    }, (e) => setError(errorText(e)))
     supabase.from('submissions').select('status').then(({ data }) => {
       const c: Record<string, number> = {}
       for (const r of (data ?? []) as { status: string }[]) c[r.status] = (c[r.status] ?? 0) + 1
       setCounts(c)
     })
-  }, [profile, has])
+  }, [profile, has, attempt])
 
   const active = (tasks ?? []).filter((t) => t.status !== 'pending')
   const waiting = (tasks ?? []).filter((t) => t.status === 'pending')
@@ -71,7 +75,7 @@ export function MyTasks() {
           </Link>
         ))}
       </div>
-      {!tasks ? <Spinner /> : (
+      {error ? <LoadError error={error} onRetry={() => setAttempt((n) => n + 1)} /> : !tasks ? <Spinner /> : (
         <>
           <TaskTable title="جارية أو تحتاج تعديلًا" rows={active} />
           <TaskTable title="لم تبدأ بعد" rows={waiting} />
@@ -90,8 +94,8 @@ function TaskTable({ title, rows }: { title: string; rows: TaskRow[] }) {
         <div className="table-wrap"><table>
           <thead><tr><th>الكتاب</th><th>المرحلة</th><th>المسؤول</th><th>الحالة</th></tr></thead>
           <tbody>{rows.map((t) => (
-            <tr key={t.id} className="clickable" onClick={() => nav(`/staff/s/${t.submission_id}`)}>
-              <td><b>{t.submissions.title}</b> <small className="muted">#{t.submissions.ref}</small></td>
+            <tr key={t.id} className="clickable" onClick={rowOpen(() => nav(`/staff/s/${t.submission_id}`))}>
+              <td><Link to={`/staff/s/${t.submission_id}`}><b>{t.submissions.title}</b></Link> <small className="muted">#{t.submissions.ref}</small></td>
               <td>{t.position}. {t.name}</td>
               <td>{roleLabel[t.role]}</td>
               <td><StageBadge status={t.status} /></td>
@@ -112,31 +116,39 @@ export function SubmissionsList() {
   const [status, setStatus] = useState(params.get('status') ?? '')
   const [q, setQ] = useState('')
   const [rows, setRows] = useState<SubRow[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    setError(null)
     let query = supabase.from('submissions').select('*, profiles(full_name, email)').order('created_at', { ascending: false }).limit(500)
     if (status) query = query.eq('status', status)
-    query.then(({ data }) => setRows((data as SubRow[]) ?? []))
-  }, [status])
+    query.then(({ data, error }) => { if (error) setError(errorText(error)); else setRows((data as SubRow[]) ?? []) },
+      (e) => setError(errorText(e)))
+  }, [status, attempt])
   const shown = (rows ?? []).filter((r) => !q || `${r.title} ${r.profiles?.full_name} ${r.profiles?.email} ${r.ref}`.toLowerCase().includes(q.toLowerCase()))
   return (
     <div className="stack">
       <h1>طلبات النشر</h1>
       <div className="row">
-        <input placeholder="بحث بالعنوان أو الكاتب أو الرقم…" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 360 }} />
-        <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
-          <option value="">كل الحالات</option>
-          {Object.entries(submissionStatusLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-        </select>
+        <Field label="بحث في الطلبات" hiddenLabel style={{ maxWidth: 360, margin: 0 }} className="grow">
+          <input type="search" placeholder="العنوان أو الكاتب أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+        </Field>
+        <Field label="الحالة" hiddenLabel style={{ margin: 0 }}>
+          <select value={status} onChange={(e) => setStatus(e.target.value)} style={{ width: 'auto' }}>
+            <option value="">كل الحالات</option>
+            {Object.entries(submissionStatusLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select>
+        </Field>
       </div>
-      {!rows ? <Spinner /> : (
+      {error ? <LoadError error={error} onRetry={() => setAttempt((n) => n + 1)} /> : !rows ? <Spinner /> : (
         <div className="card table-wrap" style={{ padding: 0 }}>
           {shown.length === 0 ? <div className="empty">لا طلبات.</div> : (
             <table>
               <thead><tr><th>#</th><th>العنوان</th><th>الكاتب</th><th>الحالة</th><th>التاريخ</th><th>التقدير</th></tr></thead>
               <tbody>{shown.map((r) => (
-                <tr key={r.id} className="clickable" onClick={() => nav(`/staff/s/${r.id}`)}>
+                <tr key={r.id} className="clickable" onClick={rowOpen(() => nav(`/staff/s/${r.id}`))}>
                   <td>{r.ref}</td>
-                  <td><b>{r.title}</b>{r.genre && <small className="muted"> · {r.genre}</small>}</td>
+                  <td><Link to={`/staff/s/${r.id}`}><b>{r.title}</b></Link>{r.genre && <small className="muted"> ({r.genre})</small>}</td>
                   <td>{r.profiles?.full_name || r.profiles?.email}</td>
                   <td><SubmissionBadge status={r.status} /></td>
                   <td>{dateOnly(r.created_at)}</td>
@@ -188,7 +200,7 @@ export function StaffSubmission() {
   return (
     <div className="stack">
       <div>
-        <Link to="/staff/submissions" className="muted">← كل الطلبات</Link>
+        <Link to="/staff/submissions">كل الطلبات</Link>
         <div className="row between" style={{ marginTop: '.5rem' }}>
           <div>
             <small className="muted">طلب رقم {s.ref} · {dateOnly(s.created_at)}</small>
@@ -204,9 +216,11 @@ export function StaffSubmission() {
           <div className="card">
             <h3>عن العمل</h3>
             <dl className="meta-list" style={{ margin: '0 0 1rem' }}>
-              <dt>الكاتب</dt><dd>{author?.full_name} · <span className="ltr">{author?.email}</span>{author?.phone && <> · <span className="ltr">{author.phone}</span></>}</dd>
+              <dt>الكاتب</dt><dd>{author?.full_name}، <span className="ltr">{author?.email}</span>{author?.phone && <>، <span className="ltr">{author.phone}</span></>}</dd>
               {s.genre && <><dt>النوع</dt><dd>{s.genre}</dd></>}
-              <dt>المواصفات</dt><dd>{o.pages} صفحة · {o.copies} نسخة · {o.size} · {o.paper} · {o.interior} · {o.cover}</dd>
+              <dt>الصفحات</dt><dd>{o.pages}</dd>
+              <dt>النسخ</dt><dd>{o.copies}</dd>
+              <dt>المواصفات</dt><dd className="ltr" style={{ textAlign: 'start' }}>{[o.size, o.paper, o.interior, o.cover].join(', ')}</dd>
             </dl>
             <b>الملخص</b>
             <p style={{ whiteSpace: 'pre-wrap' }}>{s.synopsis}</p>
@@ -222,13 +236,11 @@ export function StaffSubmission() {
             <div className="card">
               <h3>القرار</h3>
               {s.decision_note && <p className="muted">آخر ملاحظة: {s.decision_note}</p>}
-              <div className="field"><label>ملاحظة تظهر للكاتب</label><textarea value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 70 }} /></div>
+              <Field label="ملاحظة للكاتب"><textarea value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 70 }} /></Field>
               {has('owner') && ['submitted', 'under_review'].includes(s.status) && (
-                <div className="field" style={{ maxWidth: 280 }}>
-                  <label>السعر النهائي عند القبول ({s.quote?.currency})</label>
+                <Field label={`السعر النهائي عند القبول (${s.quote?.currency ?? ''})`} hint={`التقدير الآلي: ${money(s.quote?.total, s.quote?.currency)}`} style={{ maxWidth: 280 }}>
                   <input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} />
-                  <div className="hint">التقدير الآلي: {money(s.quote?.total, s.quote?.currency)}</div>
-                </div>
+                </Field>
               )}
               <div className="row">
                 {s.status === 'submitted' && <button className="btn teal" disabled={busy} onClick={() => decide('under_review')}>بدء الدراسة</button>}
