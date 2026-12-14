@@ -1,0 +1,47 @@
+name: Weekly database backup
+
+# Dumps the Supabase database (schema + data, including accounts), encrypts
+# it with BACKUP_PASSPHRASE and stores it in R2 under backups/. Restore steps
+# are in README.md.
+
+on:
+  schedule:
+    - cron: '40 2 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: auto
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+      AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+      R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+      R2_BUCKET: ${{ secrets.R2_BUCKET }}
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Dump
+        run: |
+          set -euo pipefail
+          mkdir dump && cd dump
+          supabase db dump --db-url "$DB_URL" -f roles.sql --role-only
+          supabase db dump --db-url "$DB_URL" -f schema.sql
+          supabase db dump --db-url "$DB_URL" -f data.sql --use-copy --data-only
+          cd .. && tar czf backup.tgz dump
+      - name: Encrypt and upload
+        run: |
+          set -euo pipefail
+          name="backups/db-$(date -u +%Y-%m-%d).tgz.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+              --symmetric --cipher-algo AES256 -o backup.tgz.gpg backup.tgz
+          aws s3 cp backup.tgz.gpg "s3://$R2_BUCKET/$name" --endpoint-url "$R2_ENDPOINT"
+          echo "Stored $name ($(du -h backup.tgz.gpg | cut -f1))"
