@@ -58,7 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <h3>تواصل معنا</h3>
             <p>
               <a href={`mailto:${site.email}`}>{site.email}</a><br />
-              <span className="ltr" style={{ display: 'inline-block' }}>{site.phone}</span><br />
+              <a href={`tel:${site.phoneIntl}`} className="ltr" style={{ display: 'inline-block' }}>{site.phone}</a><br />
               {site.address}<br />
               {site.socials.map((s, i) => <span key={s.url}>{i > 0 && ' · '}<a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>)}
             </p>

@@ -5,11 +5,10 @@ export const site = {
   tagline: 'نصنع الكتاب من المخطوط إلى رفّ القارئ',
   about:
     'دار نشر مستقلة تؤمن بأن لكل كاتب صوتًا يستحق أن يُقرأ. نرافق الكاتب في كل خطوة: من دراسة المخطوط والتدقيق والإخراج والتصميم، إلى الطباعة والتوزيع.',
-  email: 'contact@example.com',
-  phone: '+213 000 00 00 00',
-  address: 'الجزائر',
-  socials: [
-    { name: 'فيسبوك', url: 'https://facebook.com/' },
-    { name: 'إنستغرام', url: 'https://instagram.com/' },
-  ],
+  email: 'biblomaniedition@gmail.com',
+  phone: '0656 05 24 69',
+  phoneIntl: '+213656052469',
+  address: 'الشلف، الجزائر',
+  // Add their pages here, e.g. { name: 'فيسبوك', url: 'https://facebook.com/...' }
+  socials: [] as { name: string; url: string }[],
 }
