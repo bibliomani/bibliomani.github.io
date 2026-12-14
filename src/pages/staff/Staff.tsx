@@ -69,7 +69,7 @@ export function MyTasks() {
     <div className="stack">
       <h1>مهامي</h1>
       <div className="grid-3">
-        {(['submitted', 'under_review', 'in_production', 'completed'] as SubmissionStatus[]).map((s) => (
+        {(['submitted', 'under_review', 'accepted', 'in_production'] as SubmissionStatus[]).map((s) => (
           <Link key={s} to={`/staff/submissions?status=${s}`} className="stat" style={{ color: 'inherit', textDecoration: 'none' }}>
             <div className="n">{counts[s] ?? 0}</div><div className="l">{submissionStatusLabel[s]}</div>
           </Link>
@@ -186,7 +186,7 @@ export function StaffSubmission() {
   const canDecide = has('owner') || has('reviewer')
   const decide = async (status: SubmissionStatus) => {
     const label = submissionStatusLabel[status]
-    if (['rejected', 'cancelled', 'in_production'].includes(status) && !window.confirm(`تأكيد: ${label}؟`)) return
+    if (['rejected', 'cancelled', 'in_production', 'accepted'].includes(status) && !window.confirm(`تأكيد: ${label}؟`)) return
     setBusy(true); setError(null)
     const finalPrice = has('owner') && price.trim() !== '' && status === 'in_production' ? Number(price) : null
     const { error } = await supabase.rpc('set_submission_status', { p_id: s.id, p_status: status, p_note: note.trim() || null, p_final_price: finalPrice })
@@ -218,9 +218,11 @@ export function StaffSubmission() {
             <dl className="meta-list" style={{ margin: '0 0 1rem' }}>
               <dt>الكاتب</dt><dd>{author?.full_name}، <span className="ltr">{author?.email}</span>{author?.phone && <>، <span className="ltr">{author.phone}</span></>}</dd>
               {s.genre && <><dt>النوع</dt><dd>{s.genre}</dd></>}
-              <dt>الصفحات</dt><dd>{o.pages}</dd>
-              <dt>النسخ</dt><dd>{o.copies}</dd>
-              <dt>المواصفات</dt><dd className="ltr" style={{ textAlign: 'start' }}>{[o.size, o.paper, o.interior, o.cover].join(', ')}</dd>
+              {o.pages ? <>
+                <dt>الصفحات</dt><dd>{o.pages}</dd>
+                <dt>النسخ</dt><dd>{o.copies}</dd>
+                <dt>المواصفات</dt><dd className="ltr" style={{ textAlign: 'start' }}>{[o.size, o.paper, o.interior, o.cover].join(', ')}</dd>
+              </> : <><dt>المواصفات</dt><dd className="muted">يختارها الكاتب بعد القبول</dd></>}
             </dl>
             <b>الملخص</b>
             <p style={{ whiteSpace: 'pre-wrap' }}>{s.synopsis}</p>
@@ -237,16 +239,25 @@ export function StaffSubmission() {
               <h3>القرار</h3>
               {s.decision_note && <p className="muted">آخر ملاحظة: {s.decision_note}</p>}
               <Field label="ملاحظة للكاتب"><textarea value={note} onChange={(e) => setNote(e.target.value)} style={{ minHeight: 70 }} /></Field>
-              {has('owner') && ['submitted', 'under_review'].includes(s.status) && (
-                <Field label={`السعر النهائي عند القبول (${s.quote?.currency ?? ''})`} hint={`التقدير الآلي: ${money(s.quote?.total, s.quote?.currency)}`} style={{ maxWidth: 280 }}>
+              {s.status === 'accepted' && (
+                s.quote
+                  ? <div className="alert ok">اختار الكاتب مواصفات الطبعة. التقدير الآلي: <b>{money(s.quote.total, s.quote.currency)}</b>.{has('owner') ? ' ثبّت السعر النهائي وابدأ الإنتاج.' : ' بانتظار المدير لبدء الإنتاج.'}</div>
+                  : <div className="alert info">مقبول. بانتظار أن يختار الكاتب مواصفات الطبعة من صفحة طلبه.</div>
+              )}
+              {has('owner') && s.status === 'accepted' && s.quote && (
+                <Field label={`السعر النهائي (${s.quote.currency})`} hint={`التقدير الآلي: ${money(s.quote.total, s.quote.currency)}`} style={{ maxWidth: 280 }}>
                   <input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} />
                 </Field>
               )}
               <div className="row">
                 {s.status === 'submitted' && <button className="btn teal" disabled={busy} onClick={() => decide('under_review')}>بدء الدراسة</button>}
                 {['submitted', 'under_review'].includes(s.status) && <>
-                  <button className="btn ok" disabled={busy} onClick={() => decide('in_production')}>قبول وبدء الإنتاج</button>
+                  <button className="btn ok" disabled={busy} onClick={() => decide('accepted')}>قبول المخطوط</button>
                   <button className="btn danger" disabled={busy} onClick={() => decide('rejected')}>رفض</button>
+                </>}
+                {s.status === 'accepted' && has('owner') && <>
+                  <button className="btn ok" disabled={busy || !s.quote} onClick={() => decide('in_production')}>تثبيت السعر وبدء الإنتاج</button>
+                  <button className="btn danger" disabled={busy} onClick={() => decide('cancelled')}>إلغاء</button>
                 </>}
                 {['rejected', 'cancelled'].includes(s.status) && <button className="btn secondary" disabled={busy} onClick={() => decide('under_review')}>إعادة فتح للدراسة</button>}
                 {s.status === 'in_production' && has('owner') && <button className="btn danger" disabled={busy} onClick={() => decide('cancelled')}>إلغاء المشروع</button>}
@@ -263,11 +274,13 @@ export function StaffSubmission() {
           <MessagesPanel data={data} staff />
         </div>
         <div className="stack">
-          <div className="card receipt" style={{ position: 'static' }}>
-            <h3>التكلفة</h3>
-            {s.final_price != null && <div className="alert ok">السعر المعتمد: <b>{money(s.final_price, s.quote?.currency)}</b></div>}
-            {s.quote && <QuoteLines quote={s.quote} />}
-          </div>
+          {(s.quote || s.final_price != null) && (
+            <div className="card receipt" style={{ position: 'static' }}>
+              <h3>التكلفة</h3>
+              {s.final_price != null && <div className="alert ok">السعر المعتمد: <b>{money(s.final_price, s.quote?.currency)}</b></div>}
+              {s.quote && <QuoteLines quote={s.quote} />}
+            </div>
+          )}
           <EventsFeed events={data.events} />
         </div>
       </div>

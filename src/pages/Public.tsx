@@ -3,10 +3,9 @@ import { Link, useParams } from 'react-router-dom'
 import { site } from '../config'
 import { supabase, errorText } from '../lib/supabase'
 import { money } from '../lib/labels'
-import type { Book, Pricing, QuoteOptions, StageTemplate } from '../lib/types'
+import type { Book, StageTemplate } from '../lib/types'
 import { BookCard, Cover } from '../components/BookCard'
 import { Field, LoadError, Spinner } from '../components/Layout'
-import { PriceCalculator, defaultOptions, usePricing } from '../components/PriceCalculator'
 import { useTitle } from './useTitle'
 
 function useBooks() {
@@ -58,12 +57,12 @@ export function Home() {
         <div className="container grid-2" style={{ alignItems: 'center' }}>
           <div>
             <h2>لديك مخطوط؟</h2>
-            <p>احسب تكلفة النشر حسب عدد النسخ والمواصفات قبل أن ترسل أي شيء.</p>
-            <Link to="/publish" className="btn">احسب التكلفة</Link>
+            <p>أرسل مخطوطك للدراسة. إن قُبل، تختار مواصفات الطبعة وترى التكلفة في حسابك.</p>
+            <Link to="/submit" className="btn">أرسل مخطوطك</Link>
           </div>
           <ol className="process">
-            <li>ترسل مخطوطك وتختار مواصفات الطبعة.</li>
-            <li>تدرسه لجنة القراءة وتردّ عليك في حسابك.</li>
+            <li>ترسل مخطوطك ومعلومات الكتاب.</li>
+            <li>تدرسه لجنة القراءة وتردّ عليك في حسابك، وبعد القبول تختار مواصفات الطبعة وترى التكلفة.</li>
             <li>بعد القبول تتابع التدقيق والإخراج والغلاف والطباعة، مرحلة بمرحلة.</li>
           </ol>
         </div>
@@ -152,33 +151,24 @@ export function useStageTemplates() {
 
 export function Publish() {
   useTitle('انشر كتابك')
-  const { pricing, error: pricingError, retry } = usePricing()
   const stages = useStageTemplates()
-  const [opts, setOpts] = useState<QuoteOptions | null>(null)
-  useEffect(() => { if (pricing && !opts) setOpts(defaultOptions(pricing)) }, [pricing, opts])
   return (
     <div className="container section stack">
       <div className="narrow" style={{ textAlign: 'center', marginBottom: '2rem' }}>
         <h1>انشر كتابك مع {site.shortName}</h1>
-        <p className="lead muted">احسب التكلفة الآن، ثم أرسل مخطوطك للدراسة. بعد القبول تتابع كل مرحلة لحظة بلحظة من حسابك.</p>
-        <Link to="/submit" className="btn lg" state={{ options: opts }}>أرسل مخطوطك</Link>
+        <p className="lead muted">أرسل مخطوطك للدراسة. إن قُبل، تختار مواصفات الطبعة وترى التكلفة في حسابك، ثم تتابع كل مرحلة من مراحل كتابك لحظة بلحظة.</p>
+        <Link to="/submit" className="btn lg">أرسل مخطوطك</Link>
       </div>
 
-      <h2>حاسبة التكلفة</h2>
-      {pricingError ? <LoadError error={pricingError} onRetry={retry} /> : !pricing || !opts ? <Spinner /> : <PriceCalculator pricing={pricing as Pricing} value={opts} onChange={setOpts} />}
-
-      {stages.length > 0 && (
-        <>
-          <h2 style={{ marginTop: '3rem' }}>مراحل نشر كتابك</h2>
-          <div className="steps">
-            <div className="step"><h3>إرسال المخطوط</h3><p>تملأ الطلب وترفع الملف.</p></div>
-            <div className="step"><h3>الدراسة والقرار</h3><p>تدرس لجنة القراءة العمل وتردّ عليك.</p></div>
-            {stages.map((s) => <div key={s.id} className="step"><h3>{s.name}</h3><p>{s.description}</p></div>)}
-          </div>
-        </>
-      )}
+      <h2>كيف يُنشر كتابك</h2>
+      <div className="steps">
+        <div className="step"><h3>إرسال المخطوط</h3><p>تملأ معلومات الكتاب وترفع الملف.</p></div>
+        <div className="step"><h3>الدراسة والقرار</h3><p>تدرس لجنة القراءة العمل وتردّ عليك بالقبول أو الرفض.</p></div>
+        <div className="step"><h3>المواصفات والتكلفة</h3><p>بعد القبول تختار عدد النسخ والمقاس والورق والغلاف، وترى التكلفة مفصّلة.</p></div>
+        {stages.map((s) => <div key={s.id} className="step"><h3>{s.name}</h3><p>{s.description}</p></div>)}
+      </div>
       <div style={{ textAlign: 'center', marginTop: '2.5rem' }}>
-        <Link to="/submit" className="btn lg" state={{ options: opts }}>أرسل مخطوطك الآن</Link>
+        <Link to="/submit" className="btn lg">أرسل مخطوطك الآن</Link>
       </div>
     </div>
   )

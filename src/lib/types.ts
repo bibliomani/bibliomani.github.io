@@ -71,7 +71,7 @@ export interface Book {
   created_at: string
 }
 
-export type SubmissionStatus = 'submitted' | 'under_review' | 'rejected' | 'in_production' | 'completed' | 'cancelled'
+export type SubmissionStatus = 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'in_production' | 'completed' | 'cancelled'
 
 export interface Submission {
   id: string
@@ -81,7 +81,7 @@ export interface Submission {
   genre: string
   synopsis: string
   author_bio: string
-  options: QuoteOptions
+  options: Partial<QuoteOptions>
   quote: Quote | null
   final_price: number | null
   status: SubmissionStatus

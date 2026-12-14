@@ -14,6 +14,7 @@ export const staffRoles: Role[] = ['owner', 'reviewer', 'proofreader', 'formatte
 export const submissionStatusLabel: Record<SubmissionStatus, string> = {
   submitted: 'مُستلَم',
   under_review: 'قيد الدراسة',
+  accepted: 'مقبول، بانتظار المواصفات',
   rejected: 'مرفوض',
   in_production: 'قيد الإنجاز',
   completed: 'مكتمل',

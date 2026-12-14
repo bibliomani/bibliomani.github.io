@@ -141,7 +141,7 @@ input.ltr { text-align: left; }
 .badge { display: inline-flex; align-items: center; gap: .3rem; padding: .15rem .65rem; border-radius: 999px; font-size: .82rem; font-weight: 600; white-space: nowrap; background: var(--paper-2); color: var(--ink-2); }
 .badge.submitted, .badge.pending { background: var(--paper-2); color: var(--ink-2); }
 .badge.under_review, .badge.in_progress { background: var(--teal-soft); color: var(--teal); }
-.badge.in_production { background: var(--accent-soft); color: var(--accent); }
+.badge.in_production, .badge.accepted { background: var(--accent-soft); color: var(--accent); }
 .badge.completed, .badge.done { background: var(--ok-soft); color: var(--ok); }
 .badge.rejected, .badge.cancelled { background: var(--bad-soft); color: var(--bad); }
 .badge.changes_requested { background: var(--warn-soft); color: var(--warn); }
